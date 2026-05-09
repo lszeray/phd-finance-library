@@ -1,0 +1,23 @@
+name: notebook-rerun-full
+# Manual: full WRDS rerun before tagging vX.Y.Z. Self-hosted runner = your Mac.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Library ref to install (branch / SHA / tag)"
+        required: true
+        default: "main"
+jobs:
+  full:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: phd-finance-library
+          ref: ${{ inputs.ref }}
+      - run: |
+          set -e
+          cd /Users/slee65/projects/phd-finance-replications
+          .venv/bin/pip install ../phd-finance-library
+          .venv/bin/python -m phd_finance.daily --all
+          cat _status/$(date +%Y-%m-%d).md

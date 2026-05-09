@@ -1,0 +1,36 @@
+name: notebook-rerun-smoke
+on:
+  pull_request:
+    types: [opened, labeled, synchronize]
+jobs:
+  smoke:
+    if: contains(github.event.pull_request.labels.*.name, 'bump')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out library at PR ref
+        uses: actions/checkout@v4
+        with:
+          path: phd-finance-library
+      - name: Check out replications
+        uses: actions/checkout@v4
+        with:
+          repository: lszeray/phd-finance-replications
+          path: phd-finance-replications
+          token: ${{ secrets.REPLICATIONS_READ_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install library at PR SHA
+        run: pip install -e ./phd-finance-library
+      - name: Install notebook deps
+        run: pip install jupyter nbclient nbformat pandas pyyaml pyfixest linearmodels statsmodels
+      - name: Rerun every replication's smoke notebook against fixtures
+        run: |
+          set -e
+          for nb in phd-finance-replications/replications/*/notebooks/*_smoke.ipynb; do
+            echo "::group::$nb"
+            jupyter nbconvert --to notebook --execute "$nb" \
+              --ExecutePreprocessor.timeout=180 \
+              --output-dir /tmp/smoke
+            echo "::endgroup::"
+          done
